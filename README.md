@@ -14,6 +14,21 @@ BOT_TOKEN=<your-token> python bot.py
 
 也可以把 token 写进 `.env`（参考 `.env.example`），用你习惯的方式加载后运行。
 
+## AI 总结（可选）
+
+设置 `AI_API_KEY` 后，机器人会先用 AI 把搜索结果总结成一段话，再附上编号来源；
+不设置则直接返回结果列表。接口兼容 OpenAI 格式，可换任意兼容服务：
+
+```bash
+AI_API_KEY=<your-key> \
+AI_BASE_URL=https://api.openai.com/v1 \
+AI_MODEL=gpt-4o-mini \
+BOT_TOKEN=<your-token> python bot.py
+```
+
+`AI_BASE_URL` / `AI_MODEL` 可选，默认如上；DeepSeek、OpenRouter、本地 Ollama 等
+把地址和模型名换成对应的即可。AI 调用失败时会自动退回普通结果列表。
+
 ## 部署
 
 机器人用长轮询（polling），不需要公网域名或 webhook，任何能跑 Python 的
@@ -24,4 +39,5 @@ BOT_TOKEN=<your-token> python bot.py
 
 - `bot.py` — Telegram 机器人入口（命令与消息处理）
 - `search.py` — 网页搜索与结果解析，可独立测试
-- `test_search.py` — 解析逻辑的单元测试：`python -m unittest`
+- `summarize.py` — 可选的 AI 总结（OpenAI 兼容接口）
+- `test_search.py` / `test_summarize.py` — 单元测试：`python -m unittest`

@@ -21,6 +21,7 @@ from telegram.ext import (
 )
 
 from search import format_results, search_web
+from summarize import SummarizeError, ai_configured, format_summary, summarize_results
 
 logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -67,6 +68,14 @@ async def search(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not results:
         await status.edit_text("暂时没有找到结果，请换个关键词试试。")
         return
+
+    if ai_configured():
+        try:
+            summary = await asyncio.to_thread(summarize_results, query, results)
+            await status.edit_text(format_summary(summary, results))
+            return
+        except SummarizeError:
+            logger.exception("AI summarisation failed; falling back to plain results")
 
     await status.edit_text(format_results(results))
 
