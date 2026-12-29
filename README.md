@@ -2,7 +2,8 @@
 
 AI Telegram Search Bot — 万能搜：
 
-- 直接发送关键词（或 `/all 关键词`）：万能搜，Telegram 频道/群组 + 全网一起找，结果合并去重、t.me 链接优先
+- 直接发送关键词（或 `/all 关键词`）：万能搜，群组索引 + Telegram 频道/群组 + 全网一起找，结果合并去重、t.me 链接优先
+- `/find 关键词`：只搜机器人所在群组里索引到的资源
 - `/tg 关键词`：只搜 Telegram 资源（先查 site:t.me，再查 Telegram 相关网页）
 - `/web 关键词`：只搜全网任意内容
 
@@ -10,6 +11,19 @@ AI Telegram Search Bot — 万能搜：
 
 > 说明：机器人通过搜索引擎检索公开索引到的 Telegram 频道/群组页面，
 > Bot API 本身无法搜索 Telegram 内部，也读不到机器人未加入的群组内容。
+
+## 群组索引
+
+把机器人拉进你的群组后，群里的消息（文字、说明、文件名）会被索引到本地
+SQLite（`INDEX_DB` 环境变量可改路径，默认 `index.db`），之后用 `/find 关键词`
+或万能搜就能跨群检索，并附原消息链接。`/stats` 查看已索引的群组和消息数。
+
+注意两点：
+
+1. 默认隐私模式下机器人只能看到命令和 @ 它的消息。要索引全部群消息，
+   先在 @BotFather 里 `/setprivacy` 关闭隐私模式，再把机器人移出群重新拉进来。
+2. 只能索引机器人加入之后的新消息，历史消息拿不到。部署平台请给
+   `index.db` 挂持久化存储，否则重启会丢索引。
 
 ## 运行
 
@@ -49,4 +63,5 @@ BOT_TOKEN=<your-token> python bot.py
 - `bot.py` — Telegram 机器人入口（命令与消息处理）
 - `search.py` — 网页搜索与结果解析，可独立测试
 - `summarize.py` — 可选的 AI 总结（OpenAI 兼容接口）
-- `test_search.py` / `test_summarize.py` — 单元测试：`python -m unittest`
+- `index.py` — 群组消息本地索引（SQLite）
+- `test_*.py` — 单元测试：`python -m unittest`
