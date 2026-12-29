@@ -3,7 +3,15 @@ from unittest.mock import Mock, patch
 
 import requests
 
-from search import SearchResult, build_query, format_results, parse_results, search_web
+from search import (
+    SearchResult,
+    build_queries,
+    build_query,
+    format_results,
+    merge_results,
+    parse_results,
+    search_web,
+)
 
 SAMPLE_HTML = """
 <html><body>
@@ -58,12 +66,35 @@ class SearchWebTest(unittest.TestCase):
             search_web("news")
 
     @patch("search.requests.get")
-    def test_appends_telegram_to_query(self, mock_get):
+    def test_telegram_mode_searches_tme_first(self, mock_get):
         mock_get.return_value = Mock(text=SAMPLE_HTML, raise_for_status=Mock())
-        results = search_web("news")
+        results = search_web("news", mode="telegram")
+        # Same page from both sources de-duplicates to 2 results.
         self.assertEqual(len(results), 2)
-        _, kwargs = mock_get.call_args
-        self.assertEqual(kwargs["params"], {"q": "news Telegram"})
+        queries = [c.kwargs["params"]["q"] for c in mock_get.call_args_list]
+        self.assertEqual(queries, ["news site:t.me", "news Telegram"])
+
+    @patch("search.requests.get")
+    def test_all_mode_merges_sources_and_ranks_tme_first(self, mock_get):
+        web_html = SAMPLE_HTML.replace("https%3A%2F%2Ft.me%2Fexample", "https%3A%2F%2Fnews.example%2Fx")
+        mock_get.side_effect = [
+            Mock(text=SAMPLE_HTML, raise_for_status=Mock()),
+            Mock(text=SAMPLE_HTML, raise_for_status=Mock()),
+            Mock(text=web_html, raise_for_status=Mock()),
+        ]
+        results = search_web("news", mode="all")
+        self.assertEqual(results[0].url, "https://t.me/example")
+        self.assertIn("https://news.example/x", [r.url for r in results])
+        self.assertEqual(mock_get.call_count, 3)
+
+    @patch("search.requests.get")
+    def test_one_source_failing_still_returns_results(self, mock_get):
+        mock_get.side_effect = [
+            requests.ConnectionError("down"),
+            Mock(text=SAMPLE_HTML, raise_for_status=Mock()),
+        ]
+        results = search_web("news", mode="telegram")
+        self.assertEqual(len(results), 2)
 
     @patch("search.requests.get")
     def test_web_mode_searches_query_as_is(self, mock_get):
@@ -75,13 +106,25 @@ class SearchWebTest(unittest.TestCase):
 
 class BuildQueryTest(unittest.TestCase):
     def test_modes(self):
-        self.assertEqual(build_query("news", "telegram"), "news Telegram")
+        self.assertEqual(build_queries("news", "telegram"),
+                         ["news site:t.me", "news Telegram"])
+        self.assertEqual(build_queries("news", "web"), ["news"])
+        self.assertEqual(build_queries("news", "all"),
+                         ["news site:t.me", "news Telegram", "news"])
         self.assertEqual(build_query("news", "web"), "news")
-        self.assertEqual(build_query("news"), "news Telegram")
 
     def test_unknown_mode_rejected(self):
         with self.assertRaises(ValueError):
-            build_query("news", "images")
+            build_queries("news", "images")
+
+
+class MergeResultsTest(unittest.TestCase):
+    def test_dedup_and_tme_first(self):
+        a = SearchResult(title="Web", url="https://example.com")
+        b = SearchResult(title="TG", url="https://t.me/chan")
+        merged = merge_results([[a, b], [a]], limit=8)
+        self.assertEqual([r.url for r in merged],
+                         ["https://t.me/chan", "https://example.com"])
 
 
 class FormatResultsTest(unittest.TestCase):

@@ -1,11 +1,15 @@
 # telegram-ai-search
 
-AI Telegram Search Bot — 两种搜索模式：
+AI Telegram Search Bot — 万能搜：
 
-- 直接发送关键词（或 `/tg 关键词`）：搜索 Telegram 频道/群组资源
-- `/web 关键词`：搜索全网任意内容
+- 直接发送关键词（或 `/all 关键词`）：万能搜，Telegram 频道/群组 + 全网一起找，结果合并去重、t.me 链接优先
+- `/tg 关键词`：只搜 Telegram 资源（先查 site:t.me，再查 Telegram 相关网页）
+- `/web 关键词`：只搜全网任意内容
 
 结果下方有按钮，可一键切换模式用同一关键词重搜。
+
+> 说明：机器人通过搜索引擎检索公开索引到的 Telegram 频道/群组页面，
+> Bot API 本身无法搜索 Telegram 内部，也读不到机器人未加入的群组内容。
 
 ## 运行
 

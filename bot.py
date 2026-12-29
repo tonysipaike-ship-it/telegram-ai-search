@@ -1,11 +1,12 @@
 """AI Telegram Search Bot.
 
-Two search modes:
-- ``telegram`` (default): bias results toward Telegram channels/groups
+Search modes:
+- ``all`` (default, 万能搜): Telegram channels/groups + web, merged
+- ``telegram``: Telegram resources only
 - ``web``: plain web search for anything
 
-Send a keyword for Telegram mode, ``/web <keyword>`` for web mode, or use
-the button under a result to re-run the same query in the other mode.
+Send a keyword for universal search, ``/tg`` / ``/web`` / ``/all`` to pick
+a mode, or use the buttons under a result to re-run in another mode.
 """
 
 from __future__ import annotations
@@ -35,22 +36,22 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 WELCOME = (
-    "🔍 AI 极搜助手已启动\n\n"
-    "直接发送关键词：搜索 Telegram 频道/群组资源\n"
-    "/web 关键词：搜索全网任意内容\n"
-    "/tg 关键词：同直接发送\n\n"
+    "🔍 AI 万能搜已启动\n\n"
+    "直接发送关键词：万能搜（Telegram 频道/群组 + 全网一起找）\n"
+    "/tg 关键词：只搜 Telegram 资源\n"
+    "/web 关键词：只搜全网任意内容\n\n"
     "结果下方有按钮，可以一键切换模式重搜。"
 )
 
-MODE_LABELS = {"telegram": "✈️ Telegram 资源", "web": "🌐 全网"}
+MODE_LABELS = {"all": "🔎 万能搜", "telegram": "✈️ Telegram 资源", "web": "🌐 全网"}
 
 
 def switch_button(mode: str) -> InlineKeyboardMarkup:
-    other = "web" if mode == "telegram" else "telegram"
-    label = "🌐 改搜全网" if other == "web" else "✈️ 改搜 Telegram"
-    return InlineKeyboardMarkup(
-        [[InlineKeyboardButton(label, callback_data=f"mode:{other}")]]
-    )
+    labels = {"all": "🔎 万能搜", "telegram": "✈️ 只搜 Telegram", "web": "🌐 只搜全网"}
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton(labels[m], callback_data=f"mode:{m}")
+        for m in ("all", "telegram", "web") if m != mode
+    ]])
 
 
 async def run_search(status, query: str, mode: str) -> None:
@@ -105,9 +106,8 @@ async def search_command(update: Update, context: ContextTypes.DEFAULT_TYPE,
         return
     query = " ".join(context.args or []).strip()
     if len(query) < 2:
-        await message.reply_text(
-            f"用法：/{'web' if mode == 'web' else 'tg'} 关键词（至少 2 个字符）"
-        )
+        command = {"all": "all", "telegram": "tg", "web": "web"}[mode]
+        await message.reply_text(f"用法：/{command} 关键词（至少 2 个字符）")
         return
     context.user_data["last_query"] = query
     status = await message.reply_text("🔎 正在搜索，请稍候……")
@@ -122,6 +122,10 @@ async def web_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     await search_command(update, context, "web")
 
 
+async def all_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await search_command(update, context, "all")
+
+
 async def search(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
     if message is None or not message.text:
@@ -134,7 +138,7 @@ async def search(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
     context.user_data["last_query"] = query
     status = await message.reply_text("🔎 正在搜索，请稍候……")
-    await run_search(status, query, "telegram")
+    await run_search(status, query, "all")
 
 
 async def switch_mode(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -166,6 +170,7 @@ def main() -> None:
     app.add_handler(CommandHandler("help", start))
     app.add_handler(CommandHandler("tg", tg_command))
     app.add_handler(CommandHandler("web", web_command))
+    app.add_handler(CommandHandler("all", all_command))
     app.add_handler(CallbackQueryHandler(switch_mode, pattern=r"^mode:"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, search))
 
