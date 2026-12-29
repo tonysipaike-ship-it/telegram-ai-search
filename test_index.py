@@ -67,6 +67,27 @@ class MessageIndexTest(unittest.TestCase):
         self.add()
         self.assertEqual(self.index.search("不存在的词"), [])
 
+    def test_chats_lists_groups_with_counts(self):
+        self.add()
+        self.add(chat_id=-100222, title="足球群", username="football",
+                 message_id=5, day=2)
+        chats = self.index.chats()
+        self.assertEqual([c.title for c in chats], ["足球群", "资源群"])
+        self.assertEqual(chats[0].username, "football")
+        self.assertEqual(chats[0].message_count, 1)
+
+    def test_remember_chat_without_messages(self):
+        self.index.remember_chat(-100333, "新群", None)
+        chats = self.index.chats()
+        self.assertEqual(len(chats), 1)
+        self.assertEqual(chats[0].message_count, 0)
+
+    def test_forget_chat_keeps_indexed_messages(self):
+        self.add()
+        self.index.forget_chat(-100111)
+        self.assertEqual(self.index.chats(), [])
+        self.assertEqual(len(self.index.search("曼联")), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
