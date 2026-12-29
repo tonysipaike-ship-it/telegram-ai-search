@@ -1,6 +1,11 @@
 # telegram-ai-search
 
-AI Telegram Search Bot — 发送关键词，搜索公开网页上的 Telegram 资源并返回前几条结果。
+AI Telegram Search Bot — 两种搜索模式：
+
+- 直接发送关键词（或 `/tg 关键词`）：搜索 Telegram 频道/群组资源
+- `/web 关键词`：搜索全网任意内容
+
+结果下方有按钮，可一键切换模式用同一关键词重搜。
 
 ## 运行
 

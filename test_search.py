@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 import requests
 
-from search import SearchResult, format_results, parse_results, search_web
+from search import SearchResult, build_query, format_results, parse_results, search_web
 
 SAMPLE_HTML = """
 <html><body>
@@ -64,6 +64,24 @@ class SearchWebTest(unittest.TestCase):
         self.assertEqual(len(results), 2)
         _, kwargs = mock_get.call_args
         self.assertEqual(kwargs["params"], {"q": "news Telegram"})
+
+    @patch("search.requests.get")
+    def test_web_mode_searches_query_as_is(self, mock_get):
+        mock_get.return_value = Mock(text=SAMPLE_HTML, raise_for_status=Mock())
+        search_web("曼联 新闻", mode="web")
+        _, kwargs = mock_get.call_args
+        self.assertEqual(kwargs["params"], {"q": "曼联 新闻"})
+
+
+class BuildQueryTest(unittest.TestCase):
+    def test_modes(self):
+        self.assertEqual(build_query("news", "telegram"), "news Telegram")
+        self.assertEqual(build_query("news", "web"), "news")
+        self.assertEqual(build_query("news"), "news Telegram")
+
+    def test_unknown_mode_rejected(self):
+        with self.assertRaises(ValueError):
+            build_query("news", "images")
 
 
 class FormatResultsTest(unittest.TestCase):

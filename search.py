@@ -76,12 +76,27 @@ def parse_results(html: str, limit: int = DEFAULT_LIMIT) -> list[SearchResult]:
     return results
 
 
+MODES = ("telegram", "web")
+
+
+def build_query(query: str, mode: str = "telegram") -> str:
+    """Effective search string for a mode.
+
+    ``telegram`` biases results toward Telegram channels/groups by
+    appending "Telegram"; ``web`` searches the query as-is.
+    """
+    if mode not in MODES:
+        raise ValueError(f"unknown search mode: {mode!r} (expected one of {MODES})")
+    return f"{query} Telegram" if mode == "telegram" else query
+
+
 def search_web(
     query: str,
     limit: int = DEFAULT_LIMIT,
     timeout: int = DEFAULT_TIMEOUT,
+    mode: str = "telegram",
 ) -> list[SearchResult]:
-    """Search the web for Telegram resources matching ``query``.
+    """Search for ``query`` in ``telegram`` or ``web`` mode.
 
     This is blocking I/O; call it via ``asyncio.to_thread`` from async code.
     Raises ``requests.RequestException`` on network/HTTP errors so callers
@@ -89,7 +104,7 @@ def search_web(
     """
     response = requests.get(
         SEARCH_API,
-        params={"q": f"{query} Telegram"},
+        params={"q": build_query(query, mode)},
         headers={"User-Agent": USER_AGENT},
         timeout=timeout,
     )
