@@ -1,0 +1,26 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# In Render: New > Blueprint > pick this repo, then fill in the env vars.
+services:
+  - type: worker
+    name: telegram-ai-search
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: BOT_TOKEN
+        sync: false # set in Render dashboard, never commit it
+      - key: AI_API_KEY
+        sync: false # optional; enables AI summarisation
+      - key: AI_BASE_URL
+        value: https://api.openai.com/v1
+      - key: AI_MODEL
+        value: gpt-4o-mini
+      - key: INDEX_DB
+        value: /data/index.db
+    disk:
+      name: index-data
+      mountPath: /data
+      sizeGB: 1

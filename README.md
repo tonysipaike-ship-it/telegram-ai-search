@@ -54,6 +54,69 @@ BOT_TOKEN=<your-token> python bot.py
 
 ## 部署
 
+机器人用长轮询（polling），不需要公网域名或 webhook。仓库里备了三种配置：
+
+**Render（推荐）**：Render 控制台 `New > Blueprint`，选择本仓库，
+`render.yaml` 会自动建好 worker 服务和 1GB 持久化磁盘（存群组索引）。
+创建时填入 `BOT_TOKEN`（必填）和 `AI_API_KEY`（可选）即可。
+
+**Docker（自己的服务器/VPS）**：
+
+```bash
+docker build -t telegram-ai-search .
+docker run -d --restart unless-stopped \
+  -e BOT_TOKEN=<your-token> \
+  -e AI_API_KEY=<your-key> \
+  -v telegram-index:/data \
+  telegram-ai-search
+```
+
+**Railway / Heroku 类平台**：`Procfile` 已备好，启动命令 `python bot.py`，
+在平台环境变量里设置 `BOT_TOKEN`；注意给 `INDEX_DB` 指向持久化卷，
+否则重启会丢群组索引。
+
+## 群组索引
+
+把机器人拉进你的群组后，群里的消息（文字、说明、文件名）会被索引到本地
+SQLite（`INDEX_DB` 环境变量可改路径，默认 `index.db`），之后用 `/find 关键词`
+或万能搜就能跨群检索，并附原消息链接。`/stats` 查看已索引的群组和消息数。
+
+注意两点：
+
+1. 默认隐私模式下机器人只能看到命令和 @ 它的消息。要索引全部群消息，
+   先在 @BotFather 里 `/setprivacy` 关闭隐私模式，再把机器人移出群重新拉进来。
+2. 只能索引机器人加入之后的新消息，历史消息拿不到。部署平台请给
+   `index.db` 挂持久化存储，否则重启会丢索引。
+
+## 运行
+
+1. 在 Telegram 里找 [@BotFather](https://t.me/BotFather) 创建机器人，拿到 token。
+2. 安装依赖并启动：
+
+```bash
+pip install -r requirements.txt
+BOT_TOKEN=<your-token> python bot.py
+```
+
+也可以把 token 写进 `.env`（参考 `.env.example`），用你习惯的方式加载后运行。
+
+## AI 总结（可选）
+
+设置 `AI_API_KEY` 后，机器人会先用 AI 把搜索结果总结成一段话，再附上编号来源；
+不设置则直接返回结果列表。接口兼容 OpenAI 格式，可换任意兼容服务：
+
+```bash
+AI_API_KEY=<your-key> \
+AI_BASE_URL=https://api.openai.com/v1 \
+AI_MODEL=gpt-4o-mini \
+BOT_TOKEN=<your-token> python bot.py
+```
+
+`AI_BASE_URL` / `AI_MODEL` 可选，默认如上；DeepSeek、OpenRouter、本地 Ollama 等
+把地址和模型名换成对应的即可。AI 调用失败时会自动退回普通结果列表。
+
+## 部署
+
 机器人用长轮询（polling），不需要公网域名或 webhook，任何能跑 Python 的
 平台都可以：Render / Railway 的 background worker、自己的 VPS、家里的小主机等。
 只需在平台的环境变量里设置 `BOT_TOKEN`，启动命令为 `python bot.py`。
